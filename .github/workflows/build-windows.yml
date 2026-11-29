@@ -1,0 +1,57 @@
+name: Build Windows release candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Unpack reviewed source snapshot
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $PWD 'NavCorrections_1.0.0_RELEASE_BUILD_KIT_R2.zip'
+          if (!(Test-Path $zip)) { throw 'Upload the release source ZIP to the repository root first.' }
+          Expand-Archive -LiteralPath $zip -DestinationPath '.buildkit' -Force
+          $root = Join-Path $PWD '.buildkit/NavCorrections_1.0.0_RELEASE_BUILD_KIT'
+          if (!(Test-Path (Join-Path $root 'build_windows.ps1'))) { throw 'Invalid release source snapshot.' }
+          Copy-Item (Join-Path $root '*') -Destination '.' -Recurse -Force
+      - name: Install OCR and installer compiler
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install tesseract innosetup --no-progress -y
+          if ($LASTEXITCODE -ne 0) { throw 'Chocolatey install failed' }
+          $tess = 'C:\Program Files\Tesseract-OCR\tessdata'
+          New-Item -ItemType Directory -Force -Path $tess | Out-Null
+          foreach ($lang in @('rus','eng','osd')) {
+            Invoke-WebRequest "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/$lang.traineddata" -OutFile "$tess\$lang.traineddata"
+          }
+      - name: Validate source
+        shell: pwsh
+        run: |
+          py -3.12 -m pip install -r requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Dependencies failed' }
+          py -3.12 validate_source.py
+          if ($LASTEXITCODE -ne 0) { throw 'Source validation failed' }
+      - name: Build and test Windows application
+        shell: pwsh
+        run: |
+          .\build_windows.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
+          if (!(Test-Path 'release/NavCorrections_Setup_1.0.0_x64.exe')) { throw 'Installer was not created' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NavCorrections-1.0.0-Windows-candidate
+          path: release/NavCorrections_Setup_1.0.0_x64.exe
+          if-no-files-found: error
