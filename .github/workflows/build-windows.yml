@@ -26,6 +26,14 @@ jobs:
           $root = Join-Path $PWD '.buildkit/NavCorrections_1.0.0_RELEASE_BUILD_KIT'
           if (!(Test-Path (Join-Path $root 'build_windows.ps1'))) { throw 'Invalid release source snapshot.' }
           Copy-Item (Join-Path $root '*') -Destination '.' -Recurse -Force
+          # Fix Inno Setup compiler invocation in the reviewed R2 source snapshot.
+          # Get-Command returns ApplicationInfo with .Path, not .FullName.
+          $buildScript = Join-Path $PWD 'build_windows.ps1'
+          $scriptText = [IO.File]::ReadAllText($buildScript)
+          $oldCompiler = '& $compiler.FullName'
+          $newCompiler = '& $(if ($compiler -is [System.IO.FileInfo]) { $compiler.FullName } else { $compiler.Path })'
+          if (!$scriptText.Contains($oldCompiler)) { throw 'Expected Inno Setup invocation not found' }
+          [IO.File]::WriteAllText($buildScript, $scriptText.Replace($oldCompiler, $newCompiler))
       - name: Install OCR and installer compiler
         shell: pwsh
         run: |
