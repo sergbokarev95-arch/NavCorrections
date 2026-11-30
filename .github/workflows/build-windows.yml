@@ -36,6 +36,8 @@ jobs:
           [IO.File]::WriteAllText($buildScript, $scriptText.Replace($oldCompiler, $newCompiler))
           py -3.12 release-hotfix.py
           if ($LASTEXITCODE -ne 0) { throw 'Release hotfix failed' }
+          py -3.12 release/upgrade_102.py
+          if ($LASTEXITCODE -ne 0) { throw 'Release 1.0.2 upgrade failed' }
       - name: Install OCR and installer compiler
         shell: pwsh
         run: |
@@ -59,9 +61,9 @@ jobs:
         run: |
           .\build_windows.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
-          if (!(Test-Path 'release/NavCorrections_Setup_1.0.1_x64.exe')) { throw 'Installer was not created' }
+          if (!(Test-Path 'release/NavCorrections_Setup_1.0.2_x64.exe')) { throw 'Installer was not created' }
       - uses: actions/upload-artifact@v4
         with:
-          name: NavCorrections-1.0.1-Windows-candidate
-          path: release/NavCorrections_Setup_1.0.1_x64.exe
+          name: NavCorrections-1.0.2-Windows-candidate
+          path: release/NavCorrections_Setup_1.0.2_x64.exe
           if-no-files-found: error
