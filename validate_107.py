@@ -1,8 +1,12 @@
-"""Regression: isolate data; deleting a release must not delete a book, base entries or other releases."""
-import os,tempfile,sqlite3
+"""Regression: isolated Windows subprocess releases all SQLite handles before cleanup."""
+import os,tempfile,sqlite3,subprocess,sys
 from pathlib import Path
-with tempfile.TemporaryDirectory(prefix='nc107_') as tmp:
-    os.environ['NAVCORRECTIONS_DATA_DIR']=str(Path(tmp)/'data')
+
+if '--worker' not in sys.argv:
+    with tempfile.TemporaryDirectory(prefix='nc107_') as tmp:
+        env=dict(os.environ,NAVCORRECTIONS_DATA_DIR=str(Path(tmp)/'data'))
+        subprocess.run([sys.executable,__file__,'--worker'],env=env,check=True,timeout=60)
+else:
     import library as lib,review3
     lib.init()
     c=lib.db()
