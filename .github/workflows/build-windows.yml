@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'release-fix-107.py'
+      - 'validate_107.py'
       - '.github/workflows/build-windows.yml'
 
 permissions:

@@ -21,11 +21,11 @@ def replace_line(name,needle,new):
 js='static/review3.js'
 replace_line(js,'id="rv3Checked"','')
 replace_line(js,"let checked=$('rv3Checked').checked",'')
-once(js,"  toast('✓ Сохранено');\n  await review3Load(rv3.reportId);",
-"""  await review3Load(rv3.reportId);
-  toast('✓ Сохранено');""")
-once(js,"  else toast('Все доступные ИМ проверены. Можно завершить выпуск.');",
-"""  else if(!$('review3Finish').disabled) review3Finish();""")
+once(js,"  toast('✓ Сохранено');\n  await review3Load(rv3.reportId);", "  await review3Load(rv3.reportId);")
+once(js,"  if(next)await review3Select(next.id);\n  else toast('Все доступные ИМ проверены. Можно завершить выпуск.');",
+"""  if(next){await review3Select(next.id);toast('✓ Сохранено');}
+  else if(!$('review3Finish').disabled){$('toastRoot').innerHTML='';review3Finish();}
+  else toast('✓ Сохранено');""")
 once(js,"async function review3Finish(){\n const item=rv3.reports.find(x=>x.id===rv3.reportId);if(!item)return;\n if(!confirm('Все извещения проверены?\\nПосле завершения они станут действующей корректурой в библиотеке и печати.'))return;",
 """function rv3Confirm(title,body,primary,secondary,action,danger=false){
  const root=$('modalRoot');

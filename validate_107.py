@@ -23,7 +23,8 @@ with tempfile.TemporaryDirectory(prefix='nc107_') as tmp:
         assert [x[0] for x in c.execute('SELECT notice_id FROM review3_decisions')]==[2]
         assert [x[0] for x in c.execute('SELECT id FROM entries')]==[1]
         assert not c.execute('PRAGMA foreign_key_check').fetchall()
-        with sqlite3.connect(result['backup']) as backup:
-            assert backup.execute('SELECT count(*) FROM reports').fetchone()[0]==2
+        backup=sqlite3.connect(result['backup'])
+        try:assert backup.execute('SELECT count(*) FROM reports').fetchone()[0]==2
+        finally:backup.close()
         print('PASS: report-scoped deletion, original retained, rollback backup, unrelated data intact')
     finally:c.close()
