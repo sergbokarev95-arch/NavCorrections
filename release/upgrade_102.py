@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil, re
 
-base=Path(__file__).resolve().parent
+base=Path(__file__).resolve().parent.parent
 src=base/'release'/'sourceview_precise.py'
 if not src.is_file(): raise RuntimeError('Missing precise PDF source crop module')
 shutil.copyfile(src,base/'sourceview.py')
