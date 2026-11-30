@@ -29,6 +29,8 @@ jobs:
           Copy-Item (Join-Path $root '*') -Destination '.' -Recurse -Force
           py -3.12 release-fix-104.py
           if ($LASTEXITCODE -ne 0) { throw 'Source image cache fix failed' }
+          py -3.12 release-fix-105.py
+          if ($LASTEXITCODE -ne 0) { throw 'OCR TSV packaging fix failed' }
       - name: Install OCR and Inno Setup
         shell: pwsh
         run: |
@@ -52,9 +54,9 @@ jobs:
         run: |
           .\build_windows.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
-          if (!(Test-Path 'release/NavCorrections_Setup_1.0.4_x64.exe')) { throw 'Installer missing' }
+          if (!(Test-Path 'release/NavCorrections_Setup_1.0.5_x64.exe')) { throw 'Installer missing' }
       - uses: actions/upload-artifact@v4
         with:
-          name: NavCorrections-1.0.4-Stable-Baseline-Windows-candidate
-          path: release/NavCorrections_Setup_1.0.4_x64.exe
+          name: NavCorrections-1.0.5-Stable-Baseline-Windows-candidate
+          path: release/NavCorrections_Setup_1.0.5_x64.exe
           if-no-files-found: error
