@@ -1,4 +1,4 @@
-name: Build Windows release candidate
+name: Build Windows stable baseline
 
 on:
   workflow_dispatch:
@@ -16,29 +16,18 @@ jobs:
         with:
           python-version: "3.12"
           architecture: x64
-      - name: Unpack reviewed source snapshot
+      - name: Unpack original stable beta source
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $zip = Join-Path $PWD 'NavCorrections_1.0.0_RELEASE_BUILD_KIT_R2.zip'
-          if (!(Test-Path $zip)) { throw 'Upload the release source ZIP to the repository root first.' }
+          $zip = Join-Path $PWD 'NavCorrections_STABLE_1.0.3_BUILD_KIT.zip'
+          if (!(Test-Path $zip)) { throw 'Upload NavCorrections_STABLE_1.0.3_BUILD_KIT.zip to the repository root first.' }
           Expand-Archive -LiteralPath $zip -DestinationPath '.buildkit' -Force
-          $root = Join-Path $PWD '.buildkit/NavCorrections_1.0.0_RELEASE_BUILD_KIT'
-          if (!(Test-Path (Join-Path $root 'build_windows.ps1'))) { throw 'Invalid release source snapshot.' }
+          $root = Join-Path $PWD '.buildkit/NavCorrections_STABLE_1.0.3'
+          if (!(Test-Path (Join-Path $root 'sourceview.py'))) { throw 'Stable sourceview.py missing' }
+          if (!(Test-Path (Join-Path $root 'build_windows.ps1'))) { throw 'Stable Windows builder missing' }
           Copy-Item (Join-Path $root '*') -Destination '.' -Recurse -Force
-          # Fix Inno Setup compiler invocation in the reviewed R2 source snapshot.
-          # Get-Command returns ApplicationInfo with .Path, not .FullName.
-          $buildScript = Join-Path $PWD 'build_windows.ps1'
-          $scriptText = [IO.File]::ReadAllText($buildScript)
-          $oldCompiler = '& $compiler.FullName'
-          $newCompiler = '& $(if ($compiler -is [System.IO.FileInfo]) { $compiler.FullName } else { $compiler.Path })'
-          if (!$scriptText.Contains($oldCompiler)) { throw 'Expected Inno Setup invocation not found' }
-          [IO.File]::WriteAllText($buildScript, $scriptText.Replace($oldCompiler, $newCompiler))
-          py -3.12 release-hotfix.py
-          if ($LASTEXITCODE -ne 0) { throw 'Release hotfix failed' }
-          py -3.12 release/upgrade_102.py
-          if ($LASTEXITCODE -ne 0) { throw 'Release 1.0.2 upgrade failed' }
-      - name: Install OCR and installer compiler
+      - name: Install OCR and Inno Setup
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -49,21 +38,21 @@ jobs:
           foreach ($lang in @('rus','eng','osd')) {
             Invoke-WebRequest "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/$lang.traineddata" -OutFile "$tess\$lang.traineddata"
           }
-      - name: Validate source
+      - name: Validate stable baseline source
         shell: pwsh
         run: |
           py -3.12 -m pip install -r requirements-build.txt
           if ($LASTEXITCODE -ne 0) { throw 'Dependencies failed' }
           py -3.12 validate_source.py
           if ($LASTEXITCODE -ne 0) { throw 'Source validation failed' }
-      - name: Build and test Windows application
+      - name: Build and smoke-test Windows installer
         shell: pwsh
         run: |
           .\build_windows.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
-          if (!(Test-Path 'release/NavCorrections_Setup_1.0.2_x64.exe')) { throw 'Installer was not created' }
+          if (!(Test-Path 'release/NavCorrections_Setup_1.0.3_x64.exe')) { throw 'Installer missing' }
       - uses: actions/upload-artifact@v4
         with:
-          name: NavCorrections-1.0.2-Windows-candidate
-          path: release/NavCorrections_Setup_1.0.2_x64.exe
+          name: NavCorrections-1.0.3-Stable-Baseline-Windows-candidate
+          path: release/NavCorrections_Setup_1.0.3_x64.exe
           if-no-files-found: error
