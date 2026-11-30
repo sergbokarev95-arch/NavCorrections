@@ -59,4 +59,10 @@ old='  let previousId=rv3.current;await review3Load(rv3.reportId);'
 if old not in s:raise RuntimeError('save handler changed')
 s=s.replace(old,"  toast('✓ Сохранено');\n  await review3Load(rv3.reportId);")
 p.write_text(s,encoding='utf-8')
+patch('static/index.html',[
+    ('NavCorrections 3.0.7 · Электронная корректура','NavCorrections 1.0.1 · Электронная корректура')
+])
+patch('installer.iss',[
+    ('#define AppVersion "1.0.0"','#define AppVersion "1.0.1"')
+])
 print('Hotfix applied')
