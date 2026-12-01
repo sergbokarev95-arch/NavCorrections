@@ -14,6 +14,9 @@ on:
       - 'validate_109.py'
       - 'release-fix-110.py'
       - 'validate_110.js'
+      - 'release-fix-111.py'
+      - 'validate_111.py'
+      - 'validate_111.js'
       - '.github/workflows/build-windows.yml'
 
 permissions:
@@ -54,6 +57,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw '1.0.9 patch failed' }
           py -3.12 release-fix-110.py
           if ($LASTEXITCODE -ne 0) { throw '1.0.10 patch failed' }
+          py -3.12 release-fix-111.py
+          if ($LASTEXITCODE -ne 0) { throw '1.0.11 patch failed' }
       - name: Install OCR and Inno Setup
         shell: pwsh
         run: |
@@ -82,12 +87,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Review JS syntax test failed' }
           node validate_110.js
           if ($LASTEXITCODE -ne 0) { throw 'Upload dialog regression failed' }
+          py -3.12 validate_111.py
+          if ($LASTEXITCODE -ne 0) { throw 'Theme HTTP persistence test failed' }
+          node validate_111.js
+          if ($LASTEXITCODE -ne 0) { throw 'Theme UI regression failed' }
       - name: Build and smoke-test Windows installer
         shell: pwsh
         run: |
           .\build_windows.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
-          if (!(Test-Path 'release/NavCorrections_Setup_1.0.10_x64.exe')) { throw 'Installer missing' }
+          if (!(Test-Path 'release/NavCorrections_Setup_1.0.11_x64.exe')) { throw 'Installer missing' }
       - name: Validate SK replacement with packaged EXE worker
         shell: pwsh
         run: |
@@ -95,6 +104,32 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Packaged SK replacement test failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: NavCorrections-1.0.10-Windows-candidate
-          path: release/NavCorrections_Setup_1.0.10_x64.exe
+          name: NavCorrections-1.0.11-Windows
+          path: release/NavCorrections_Setup_1.0.11_x64.exe
           if-no-files-found: error
+  publish:
+    needs: windows
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: NavCorrections-1.0.11-Windows
+          path: publish
+      - name: Publish validated installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.11 >/dev/null 2>&1; then
+            echo "v1.0.11 already exists; not overwriting it."
+            exit 0
+          fi
+          test -s publish/NavCorrections_Setup_1.0.11_x64.exe
+          (cd publish && sha256sum NavCorrections_Setup_1.0.11_x64.exe > SHA256SUMS.txt)
+          gh release create v1.0.11 publish/NavCorrections_Setup_1.0.11_x64.exe publish/SHA256SUMS.txt --target "$GITHUB_SHA" --title "NavCorrections 1.0.11" --notes-file RELEASE_NOTES_1.0.11.md --latest
