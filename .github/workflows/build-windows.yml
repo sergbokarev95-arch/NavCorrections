@@ -7,6 +7,8 @@ on:
     paths:
       - 'release-fix-107.py'
       - 'validate_107.py'
+      - 'release-fix-108.py'
+      - 'validate_108.py'
       - '.github/workflows/build-windows.yml'
 
 permissions:
@@ -41,6 +43,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw '1.0.6 UI/installer patch failed' }
           py -3.12 release-fix-107.py
           if ($LASTEXITCODE -ne 0) { throw '1.0.7 patch failed' }
+          py -3.12 release-fix-108.py
+          if ($LASTEXITCODE -ne 0) { throw '1.0.8 patch failed' }
       - name: Install OCR and Inno Setup
         shell: pwsh
         run: |
@@ -61,6 +65,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Source validation failed' }
           py -3.12 validate_107.py
           if ($LASTEXITCODE -ne 0) { throw 'Report deletion regression test failed' }
+          py -3.12 validate_108.py
+          if ($LASTEXITCODE -ne 0) { throw 'IM number range regression failed' }
           node --check static/review3.js
           if ($LASTEXITCODE -ne 0) { throw 'Review JS syntax test failed' }
       - name: Build and smoke-test Windows installer
@@ -68,9 +74,9 @@ jobs:
         run: |
           .\build_windows.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
-          if (!(Test-Path 'release/NavCorrections_Setup_1.0.7_x64.exe')) { throw 'Installer missing' }
+          if (!(Test-Path 'release/NavCorrections_Setup_1.0.8_x64.exe')) { throw 'Installer missing' }
       - uses: actions/upload-artifact@v4
         with:
-          name: NavCorrections-1.0.7-Windows-candidate
-          path: release/NavCorrections_Setup_1.0.7_x64.exe
+          name: NavCorrections-1.0.8-Windows-candidate
+          path: release/NavCorrections_Setup_1.0.8_x64.exe
           if-no-files-found: error
