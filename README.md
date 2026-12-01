@@ -1,17 +1,22 @@
 # NavCorrections
 
-Offline Windows application for Russian nautical cumulative corrections (СК) and Notices to Mariners (ИМ).
+Автономное приложение Windows для работы со сводными корректурами (СК) и извещениями мореплавателям (ИМ).
 
-## Release candidate 1.0.0
+## Установка
 
-This repository uses the uploaded `NavCorrections_1.0.0_RELEASE_BUILD_KIT_R2.zip` as a source snapshot for its first Windows build. The source snapshot is not a user-facing installer.
+Откройте [Releases](https://github.com/sergbokarev95-arch/NavCorrections/releases/latest) и скачайте установщик NavCorrections_Setup_1.0.7_x64.exe. Windows 10/11 x64; Python и Tesseract (rus/eng/osd) входят в пакет. Для основной работы интернет не требуется. Для открытия интерфейса используется установленный Chrome или Edge; импорт RAR может потребовать WinRAR или 7-Zip, поэтому можно использовать ZIP или распакованные DOCX.
 
-### Build
+1. Запустите установщик.
+2. Откройте NavCorrections.
+3. Загрузите актуальную СК (ZIP/DOCX или папку с DOCX), затем PDF выпуска ИМ.
+4. Сверьте каждое извещение с официальным PDF, выберите действие и сохраните. Завершите проверку выпуска только после проверки всех ИМ.
+5. Проверьте полученную корректуру и печатную форму; ведите предусмотренные судовой процедурой записи.
 
-1. Upload `NavCorrections_1.0.0_RELEASE_BUILD_KIT_R2.zip` to the repository root (GitHub → Add file → Upload files).
-2. Open Actions → **Build Windows release candidate** → **Run workflow**.
-3. Download the workflow artifact and inspect the Windows installer.
+Данные: `%LOCALAPPDATA%\NavCorrections\data`. Сохранения: `%LOCALAPPDATA%\NavCorrections\SAVES`. Перед обновлением или сбросом сделайте резервную копию. Удаление приложения не предназначено для очистки библиотеки. В программе кнопка «Сохранить» создаёт архив данных.
 
-The Windows workflow runs PyInstaller with Python 3.12, packages Tesseract OCR (rus/eng/osd), runs the launch smoke test, and builds an Inno Setup installer. Publish a release only after testing installation and OCR on a clean Windows 10/11 x64 machine.
+Программа помогает выполнять корректуру, но не заменяет официальные издания, проверку навигатором и судовые процедуры. Не используйте непроверенное распознавание OCR как основание для навигационных решений.
 
-User corrections and the SQLite database must remain outside the application installation directory.
+## Разработка
+
+Текущая версия 1.0.7: стабильная база `NavCorrections_STABLE_1.0.3_BUILD_KIT.zip` и последовательные патчи 1.0.4–1.0.7. Сборка: Actions → Build Windows stable baseline. Публичный релиз использует уже прошедший CI артефакт запуска 46366250038 (коммит 021a8e8). См. [HANDOFF.md](HANDOFF.md).
+

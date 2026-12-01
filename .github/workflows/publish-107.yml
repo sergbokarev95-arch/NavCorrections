@@ -1,0 +1,29 @@
+name: Publish NavCorrections 1.0.7
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-107.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish previously validated installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.7 >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite published assets."
+            exit 0
+          fi
+          gh run download 46366250038 --name NavCorrections-1.0.7-Windows-candidate --dir publish
+          test -s publish/NavCorrections_Setup_1.0.7_x64.exe
+          (cd publish && sha256sum NavCorrections_Setup_1.0.7_x64.exe > SHA256SUMS.txt)
+          gh release create v1.0.7 publish/NavCorrections_Setup_1.0.7_x64.exe publish/SHA256SUMS.txt --target 021a8e8253120bdde545cd47d34fc46968ab1a2a --title "NavCorrections 1.0.7" --notes-file RELEASE_NOTES_1.0.7.md --latest
