@@ -12,6 +12,8 @@ on:
       - 'release-fix-109.py'
       - 'collection_109.py'
       - 'validate_109.py'
+      - 'release-fix-110.py'
+      - 'validate_110.js'
       - '.github/workflows/build-windows.yml'
 
 permissions:
@@ -50,6 +52,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw '1.0.8 patch failed' }
           py -3.12 release-fix-109.py
           if ($LASTEXITCODE -ne 0) { throw '1.0.9 patch failed' }
+          py -3.12 release-fix-110.py
+          if ($LASTEXITCODE -ne 0) { throw '1.0.10 patch failed' }
       - name: Install OCR and Inno Setup
         shell: pwsh
         run: |
@@ -76,12 +80,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'SK replacement source test failed' }
           node --check static/review3.js
           if ($LASTEXITCODE -ne 0) { throw 'Review JS syntax test failed' }
+          node validate_110.js
+          if ($LASTEXITCODE -ne 0) { throw 'Upload dialog regression failed' }
       - name: Build and smoke-test Windows installer
         shell: pwsh
         run: |
           .\build_windows.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
-          if (!(Test-Path 'release/NavCorrections_Setup_1.0.9_x64.exe')) { throw 'Installer missing' }
+          if (!(Test-Path 'release/NavCorrections_Setup_1.0.10_x64.exe')) { throw 'Installer missing' }
       - name: Validate SK replacement with packaged EXE worker
         shell: pwsh
         run: |
@@ -89,6 +95,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Packaged SK replacement test failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: NavCorrections-1.0.9-Windows-candidate
-          path: release/NavCorrections_Setup_1.0.9_x64.exe
+          name: NavCorrections-1.0.10-Windows-candidate
+          path: release/NavCorrections_Setup_1.0.10_x64.exe
           if-no-files-found: error
